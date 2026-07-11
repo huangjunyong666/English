@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>英语时文阅读</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="css/style.css?v=1783667528">
+</head>
+<body>
+<div id="app">
+<header class="fixed top-0 left-0 right-0 h-16 bg-white shadow-md z-50 flex items-center justify-between px-6">
+<div class="flex items-center gap-3"><div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">📖</div><div><h1 class="text-lg font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent font-en">英语时文阅读</h1><p class="text-xs text-gray-400 font-zh">用于英语时文阅读与审核工具</p></div></div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 text-xs text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1"><i data-lucide="book-open" class="w-3.5 h-3.5"></i>使用教程</button>
+<button @click="showBatchExport=true" class="px-3 py-1.5 text-xs text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1"><i data-lucide="layers" class="w-3.5 h-3.5"></i>批量操作</button>
+<button class="px-3 py-1.5 text-xs text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg flex items-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i>帮助反馈</button>
+</div>
+</header>
+<aside class="fixed left-0 top-16 bottom-12 w-56 bg-white shadow-md z-40 flex flex-col overflow-y-auto">
+<nav class="flex-1 py-3">
+<div v-for="item in navItems" :key="item.id" @click="currentPage=item.id" class="flex items-center gap-3 px-5 py-2.5 mx-2 rounded-lg cursor-pointer text-sm" :class="currentPage===item.id?'bg-blue-50 text-blue-700 font-medium':'text-gray-600 hover:bg-gray-50'">
+<span v-html="item.icon" class="w-5 h-5 flex items-center justify-center shrink-0" :class="currentPage===item.id?(item.id==='online'?'text-purple-600':'text-blue-600'):'text-gray-400'"></span>
+<span>{{item.label}}</span></div>
+</nav>
+<div class="border-t border-gray-100 py-2">
+<div @click="showHistoryModal=true" class="flex items-center gap-3 px-5 py-2.5 mx-2 rounded-lg cursor-pointer text-sm text-gray-500 hover:bg-gray-50"><i data-lucide="history" class="w-4 h-4"></i><span>历史记录</span></div>
+</div>
+</aside>
+<main class="ml-56 mt-16 mb-12 p-6 min-h-screen bg-[#f8fafc]">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3"><span v-html="currentNavItem?.icon" class="w-6 h-6" :class="currentPage==='online'?'text-purple-600':'text-blue-600'"></span><h2 class="text-xl font-bold text-gray-800 font-zh">{{currentNavItem?.label}}</h2></div>
+<button v-if="currentPage==='rewrite'" @click="openEntryModal" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i>新增时文原文录入</button>
+</div>
+<div v-if="filteredArticles.length>0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+<div v-for="article in filteredArticles" :key="article.id" @click="openDetailModal(article)" class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 cursor-pointer hover:-translate-y-1 hover:shadow-lg">
+<div class="flex items-start justify-between mb-3"><h3 class="font-semibold text-gray-800 text-sm line-clamp-2 flex-1 pr-2 font-en">{{article.title}}</h3><span class="shrink-0 text-xs font-medium px-2.5 py-1 rounded-full" :class="getStatusBadgeClass(article)">{{getStatusLabel(article)}}</span></div>
+<div class="flex items-center gap-3 text-xs text-gray-400 mt-2 font-zh"><span><i data-lucide="calendar" class="w-3 h-3"></i>{{article.createdAt}}</span><span><i data-lucide="graduation-cap" class="w-3 h-3"></i>{{article.grade||'未指定'}}</span><span><i data-lucide="bookmark" class="w-3 h-3"></i>{{article.theme||'未分类'}}</span></div>
+</div></div>
+<div v-else class="flex flex-col items-center justify-center py-24 text-gray-400"><i data-lucide="inbox" class="w-16 h-16 mb-4 stroke-1"></i><p class="text-sm font-zh">暂无文章</p><p class="text-xs mt-1 font-zh">当前流程暂无待处理文章</p></div>
+</main>
+<footer class="fixed bottom-0 left-56 right-0 h-12 bg-white border-t border-gray-100 flex items-center justify-between px-6 text-xs text-gray-400 z-40 font-zh">
+<span>&copy;2026 英语时文阅读改写 教研专用工具</span>
+<div class="flex items-center gap-4"><a href="#" class="hover:text-gray-600">使用须知</a><a href="#" class="hover:text-gray-600">常见问题</a><a href="#" class="hover:text-gray-600">隐私政策</a><a href="#" class="hover:text-gray-600">意见反馈</a></div>
+</footer>
+<div v-if="showHistoryModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" @click.self="showHistoryModal=false">
+<div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 overflow-hidden" @click.stop>
+<div class="flex items-center justify-between px-6 py-4 border-b border-gray-100"><h3 class="font-semibold text-gray-800 flex items-center gap-2 font-zh"><i data-lucide="history" class="w-4 h-4 text-blue-600"></i>历史记录</h3><button @click="showHistoryModal=false" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+<div class="px-6 py-5 max-h-[60vh] overflow-y-auto"><div v-if="historyLog.length>0" class="space-y-2"><div v-for="log in historyLog" :key="log.id" class="flex items-start gap-3 p-3 bg-gray-50 rounded-xl"><span class="text-xs text-gray-400 w-36">{{log.time}}</span><span class="text-xs text-gray-600">{{log.action}}</span><span class="text-xs text-gray-500">- {{log.detail}}</span></div></div><div v-else class="text-center py-10 text-gray-400 text-sm">暂无操作记录</div></div>
+<div class="flex items-center justify-end px-6 py-4 border-t border-gray-100 bg-gray-50/50 font-zh"><button @click="showHistoryModal=false" class="px-5 py-2 text-sm text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">关闭</button></div></div>
+</div>
+
+<!-- Entry Modal 移入app内 -->
+<div v-if="showEntryModal" class="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] bg-black/30 backdrop-blur-sm" @click.self="showEntryModal=false">
+<div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 overflow-hidden" @click.stop>
+<div class="flex items-center justify-between px-6 py-4 border-b border-gray-100"><h3 class="font-semibold text-gray-800 flex items-center gap-2 font-zh"><i data-lucide="edit" class="w-4 h-4 text-blue-600"></i>新增时文原文录入</h3><button @click="showEntryModal=false" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+<div class="px-6 py-5 space-y-4 max-h-[65vh] overflow-y-auto">
+<div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">文章标题</label><div class="flex gap-2"><input v-model="entryForm.title" placeholder="请输入文章标题" class="flex-1 px-4 py-2 border border-gray-200 rounded-xl text-sm font-en"><button @click="autoGenerateTitle" class="px-3 py-2 text-xs text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl shrink-0 font-zh">自动生成</button></div></div>
+<div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">英文原文</label><textarea v-model="entryForm.rawText" placeholder="请输入英文原文内容..." rows="10" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm font-en resize-none"></textarea></div>
+<div class="grid grid-cols-2 gap-4"><div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">主题分类</label><select v-model="entryForm.theme" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm bg-white font-zh"><option value="">请选择主题</option><option v-for="t in themes" :key="t" :value="t">{{t}}</option></select></div><div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">目标年级</label><select v-model="entryForm.grade" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm bg-white font-zh"><option value="">请选择年级</option><option v-for="g in grades" :key="g" :value="g">{{g}}</option></select></div></div>
+</div>
+<div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50 font-zh"><button @click="showEntryModal=false" class="px-5 py-2 text-sm text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">取消</button><button @click="confirmRewrite" class="px-5 py-2 text-sm text-white bg-blue-600 rounded-xl hover:bg-blue-700">确认改写</button></div>
+</div>
+</div>
+
+<!-- Detail Modal 移入app内 -->
+<div v-if="showDetailModal&&detailArticle" class="fixed inset-0 z-50 flex items-start justify-center pt-[6vh] pb-[6vh] bg-black/30 backdrop-blur-sm" @click.self="closeDetailModal">
+<div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl mx-4 flex flex-col max-h-[88vh]" @click.stop>
+<div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0"><h3 class="font-semibold text-gray-800 flex items-center gap-2"><span v-html="currentNavItem?.icon" class="w-4 h-4" :class="currentPage==='online'?'text-purple-600':'text-blue-600'"></span><span class="font-en">{{detailArticle.title}}</span> - {{currentNavItem?.label}}</h3><button @click="closeDetailModal" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button></div>
+<div class="px-6 py-5 overflow-y-auto flex-1 space-y-4">
+<template v-if="currentPage==='rewrite'"><div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">原始英文文本</label><textarea v-model="detailArticle.rawText" rows="12" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm font-en resize-none"></textarea></div><div v-if="detailArticle.rewriteStatus==='generating'" class="flex items-center gap-3 py-4 text-blue-600"><div class="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div><span class="text-sm font-zh">AI正在生成...</span></div><div v-if="detailArticle.rewrittenText&&detailArticle.rewriteStatus==='done'" class="p-4 bg-blue-50 rounded-xl text-sm text-gray-700"><p class="font-medium text-blue-700 mb-1 font-zh">已完成</p><p class="whitespace-pre-wrap font-en">{{detailArticle.rewrittenText}}</p></div></template>
+<template v-if="currentPage==='review'"><div class="grid grid-cols-2 gap-4" style="min-height:400px"><div class="border border-gray-200 rounded-xl overflow-hidden flex flex-col"><div class="bg-gray-50 px-4 py-2 text-sm font-medium text-gray-600 border-b font-zh">原文</div><div class="p-4 overflow-y-auto text-sm font-en whitespace-pre-wrap flex-1">{{detailArticle.rawText}}</div></div><div class="border border-gray-200 rounded-xl overflow-hidden flex flex-col"><div class="bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 border-b font-zh">改写文本（分段编辑）</div><div class="p-3 overflow-y-auto flex-1 space-y-3"><div v-for="(para,pi) in detailArticle.rewrittenParagraphs" :key="pi"><label class="block text-xs text-gray-500 mb-1 font-zh">段落 {{pi+1}}</label><textarea v-model="detailArticle.rewrittenParagraphs[pi]" rows="4" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm font-en resize-none"></textarea></div></div></div></div></template>
+<template v-if="currentPage==='vocab'"><div class="grid grid-cols-1 md:grid-cols-2 gap-5" style="min-height:400px"><div class="border border-gray-200 rounded-xl overflow-hidden flex flex-col"><div class="bg-gray-50 px-4 py-2 text-sm font-medium text-gray-600 border-b font-zh">原文（点击单词选词）</div><div @click="toggleVocabWord" class="p-4 overflow-y-auto text-sm font-en whitespace-pre-wrap flex-1" v-html="highlightVocabWords(detailArticle.reviewText||detailArticle.rewrittenText,detailArticle.vocabulary)"></div></div><div class="border border-gray-200 rounded-xl overflow-hidden flex flex-col"><div class="bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700 border-b font-zh">我的单词预习表（已选 {{(detailArticle.vocabulary||[]).filter(v=>v.checked).length}} 个）</div><div class="p-3 overflow-y-auto flex-1"><div v-if="(detailArticle.vocabulary||[]).filter(v=>v.checked).length>0" class="space-y-2"><div v-for="w in detailArticle.vocabulary.filter(v=>v.checked)" :key="w.word" class="flex items-start p-3 bg-blue-50 border border-blue-200 rounded-xl"><div class="flex-1"><div class="flex items-baseline gap-1.5 flex-wrap"><span class="font-semibold text-gray-800 text-sm font-en">{{w.word}}</span><span class="text-xs text-gray-400 font-mono">{{w.phonetic}}</span><span class="text-xs text-blue-600 font-medium font-zh">{{w.meaning}}</span></div><p class="text-xs text-gray-500 mt-0.5 italic font-en">{{w.example}}</p></div></div></div><div v-else class="text-center py-10 text-gray-400 text-sm font-zh">暂无选中的单词，请在左侧点击单词</div></div></div></div></template>
+<template v-if="currentPage==='exercises'"><div><div class="flex items-center gap-2 mb-4 font-zh"><span class="text-sm text-gray-500">题目</span><div class="flex gap-1"><button v-for="i in 5" :key="i" @click="exercisePage=i" class="w-8 h-8 text-xs font-medium rounded-lg border" :class="exercisePage===i?'bg-blue-600 text-white border-blue-600':'border-gray-200 text-gray-600 hover:bg-gray-50'">{{i}}</button></div></div><div v-if="detailArticle.exercises[exercisePage-1]" class="space-y-4"><div><label class="block text-xs text-gray-500 mb-1 font-zh">题干</label><textarea v-model="detailArticle.exercises[exercisePage-1].question" rows="2" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-en resize-none"></textarea></div><div><label class="block text-xs text-gray-500 mb-1 font-zh">题干翻译</label><textarea v-model="detailArticle.exercises[exercisePage-1].translation" rows="1" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-zh resize-none"></textarea></div>
+<div class="space-y-3"><div v-for="(opt,oi) in ['A','B','C','D']" :key="oi"><label class="block text-xs text-gray-500 mb-1 font-zh">选项 {{opt}}</label><input v-model="detailArticle.exercises[exercisePage-1].options[oi]" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-en"></div></div>
+<div class="space-y-3"><div><label class="block text-xs text-gray-500 mb-1 font-zh">标准答案</label><select v-model="detailArticle.exercises[exercisePage-1].answer" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm bg-white font-zh max-w-[200px]"><option value="">选择</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div><div><label class="block text-xs text-gray-500 mb-1 font-zh">考点</label><input v-model="detailArticle.exercises[exercisePage-1].point" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-zh"></div><div><label class="block text-xs text-gray-500 mb-1 font-zh">解析</label><textarea v-model="detailArticle.exercises[exercisePage-1].analysis" rows="2" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-zh resize-none"></textarea></div></div></div></div></template>
+<template v-if="currentPage==='translation'"><div class="space-y-4"><div class="grid grid-cols-2 gap-4"><div><label class="block text-xs text-gray-500 mb-1 font-zh">英文标题</label><input v-model="detailArticle.translationTitle" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-en"></div><div><label class="block text-xs text-gray-500 mb-1 font-zh">中文标题</label><input v-model="detailArticle.translationTitleCn" class="w-full px-4 py-2 border border-gray-200 rounded-xl text-sm font-zh"></div></div>
+<div><label class="block text-xs text-gray-500 mb-1 font-zh">分段翻译对照</label><div v-for="(pair,pi) in detailArticle.translationPairs" :key="pi" class="mb-3 border border-gray-200 rounded-xl overflow-hidden"><div class="flex"><div class="w-1/2 p-3 bg-gray-50 border-r"><textarea v-model="pair.english" rows="3" class="w-full text-sm border-0 bg-transparent resize-none font-en" placeholder="英文"></textarea></div><div class="w-1/2 p-3 bg-blue-50/30"><textarea v-model="pair.chinese" rows="3" class="w-full text-sm border-0 bg-transparent resize-none font-zh" placeholder="中文（AI自动）"></textarea></div></div></div></div></div></template>
+<template v-if="currentPage==='audio'"><div><div class="flex items-center gap-4 mb-4"><button @click="toggleAudio" class="w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-md"><i :data-lucide="isPlaying?'pause':'play'" class="w-6 h-6"></i></button><div class="font-zh"><span class="text-sm text-gray-500">音频时长：</span><span class="text-sm font-mono text-gray-700 font-en">{{audioDuration}}s</span></div></div>
+<div><label class="block text-sm font-medium text-gray-700 mb-1 font-zh">朗读文本</label><textarea v-model="detailArticle.audioText" rows="12" class="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm font-en resize-none"></textarea></div></div></template>
+<template v-if="currentPage==='online'"><div class="space-y-5"><div><h4 class="text-sm font-semibold text-gray-700 mb-2 font-zh"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block mr-1"></span>原文</h4><p class="text-sm text-gray-600 bg-gray-50 p-4 rounded-xl font-en whitespace-pre-wrap">{{detailArticle.rawText}}</p></div>
+<div><h4 class="text-sm font-semibold text-gray-700 mb-2 font-zh"><span class="w-1.5 h-1.5 rounded-full bg-green-500 inline-block mr-1"></span>改写文本</h4><p class="text-sm text-gray-600 bg-green-50 p-4 rounded-xl font-en whitespace-pre-wrap">{{detailArticle.rewrittenText}}</p></div>
+<div><h4 class="text-sm font-semibold text-gray-700 mb-2 font-zh"><span class="w-1.5 h-1.5 rounded-full bg-yellow-500 inline-block mr-1"></span>单词表</h4><div v-if="(detailArticle.vocabulary||[]).filter(v=>v.checked).length>0" class="grid gap-2"><div v-for="w in detailArticle.vocabulary.filter(v=>v.checked)" :key="w.word" class="p-3 bg-yellow-50 rounded-xl border border-yellow-200"><span class="font-semibold font-en">{{w.word}}</span> <span class="text-xs text-gray-500 font-mono">{{w.phonetic}}</span> <span class="text-xs text-yellow-700 font-zh">{{w.meaning}}</span><p class="text-xs text-gray-500 mt-1 italic font-en">{{w.example}}</p></div></div><p v-else class="text-xs text-gray-400 font-zh pl-1">暂无选中单词</p></div>
+<div><h4 class="text-sm font-semibold text-gray-700 mb-3 font-zh"><span class="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block mr-1"></span>配套习题</h4><div v-for="(ex,ei) in detailArticle.exercises" :key="ei" class="mb-4 p-4 bg-purple-50 rounded-xl"><p class="font-medium text-gray-800 font-en text-sm">{{ei+1}}. {{ex.question}}</p><p class="text-xs text-gray-500 mt-1 font-zh">{{ex.translation}}</p><div class="mt-2 space-y-1"><p v-for="(opt,oi) in ex.options" :key="oi" class="text-xs font-en" :class="['A','B','C','D'][oi]===ex.answer?'text-green-700 font-bold':'text-gray-600'">{{['A','B','C','D'][oi]}}. {{opt}}</p></div><p class="text-xs text-gray-500 mt-2 font-zh"><span class="font-medium">考点：</span>{{ex.point}}</p><p class="text-xs text-gray-500 mt-1 font-zh"><span class="font-medium">解析：</span>{{ex.analysis}}</p></div></div>
+<div><h4 class="text-sm font-semibold text-gray-700 mb-2 font-zh"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 inline-block mr-1"></span>中英翻译对照</h4><div v-for="(pair,pi) in detailArticle.translationPairs" :key="pi" class="mb-3 p-3 bg-indigo-50 rounded-xl"><p class="text-sm text-gray-700 font-en">{{pair.english}}</p><p class="text-sm text-gray-600 font-zh mt-1">{{pair.chinese}}</p></div></div></div></template>
+<div v-if="currentPage==='rewrite'&&detailArticle.rewriteStatus==='generating'" class="space-y-2"><div class="w-full bg-gray-100 rounded-full h-2 overflow-hidden"><div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" :style="{width:generateProgress+'%'}"></div></div><p class="text-xs text-gray-400 text-center font-zh">AI改写生成中... {{generateProgress}}%</p></div>
+</div>
+<div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50 shrink-0 font-zh"><button @click="closeDetailModal" class="px-5 py-2 text-sm text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">关闭</button><button v-if="currentPage==='online'" @click="exportSingleArticle(detailArticle)" class="px-5 py-2 text-sm text-white bg-blue-600 rounded-xl hover:bg-blue-700 flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i>导出全文档</button><button v-else @click="confirmProcess" :disabled="isConfirming" class="px-5 py-2 text-sm text-white rounded-xl" :class="isConfirming?'bg-gray-300':'bg-blue-600 hover:bg-blue-700'"><i data-lucide="check" class="w-3.5 h-3.5"></i>确认定稿</button></div>
+</div>
+</div>
+
+<!-- Batch Export Modal -->
+<div v-if="showBatchExport" class="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm" @click.self="showBatchExport=false">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden" @click.stop>
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <h3 class="font-semibold text-gray-800 flex items-center gap-2 font-zh">
+                <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>批量导出
+            </h3>
+            <button @click="showBatchExport=false" class="text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div class="px-6 py-5">
+            <p class="text-sm text-gray-600 mb-4 font-zh">将导出全部已上线 ({{onlineArticles.length}})篇 文章合集。</p>
+        </div>
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/50 font-zh">
+            <button @click="showBatchExport=false" class="px-5 py-2 text-sm text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50">取消</button>
+            <button @click="batchExport" class="px-5 py-2 text-sm text-white bg-blue-600 rounded-xl hover:bg-blue-700">导出合集</button>
+        </div>
+    </div>
+</div>
+</div><!-- #app 闭合，所有弹窗全部在上方！ -->
+<script src="js/site.js"></script>
+<script>
+// 优化lucide图标渲染，防止无限执行
+document.addEventListener('DOMContentLoaded', ()=>{
+  lucide.createIcons();
+})
+</script>
+</body>
+</html>
